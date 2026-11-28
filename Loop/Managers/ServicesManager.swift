@@ -255,6 +255,8 @@ class ServicesManager {
 
 public protocol ServicesManagerDosingDelegate: AnyObject {
     func deliverBolus(amountInUnits: Double, decisionId: UUID?, request: DoseMetadata.RemoteRequest?) async throws
+    /// Stops the bolus in progress, as the Cancel button on the status screen does. Returns it, or nil when none was running.
+    func cancelBolus() async throws -> DoseEntry?
 }
 
 public protocol ServicesManagerDelegate: AnyObject {
@@ -375,6 +377,15 @@ extension ServicesManager: ServiceDelegate {
         }
     }
     
+    func cancelRemoteBolus() async throws -> DoseEntry? {
+        let stopped = try await servicesManagerDosingDelegate?.cancelBolus()
+        if let stopped {
+            NotificationManager.sendRemoteBolusCanceledNotification(delivered: stopped.deliveredUnits ?? stopped.programmedUnits, programmed: stopped.programmedUnits)
+        }
+        await remoteDataServicesManager.performUpload(for: .dose)
+        return stopped
+    }
+
     enum BolusActionError: LocalizedError {
         
         case invalidBolus

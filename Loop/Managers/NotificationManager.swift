@@ -178,6 +178,26 @@ extension NotificationManager {
         UNUserNotificationCenter.current().add(request)
     }
     
+    static func sendRemoteBolusCanceledNotification(delivered: Double, programmed: Double) {
+        let notification = UNMutableNotificationContent()
+        let quantityFormatter = QuantityFormatter(for: .internationalUnit)
+        guard let deliveredDescription = quantityFormatter.numberFormatter.string(from: delivered),
+              let programmedDescription = quantityFormatter.numberFormatter.string(from: programmed) else {
+            return
+        }
+        notification.title = NSLocalizedString("Bolus Stopped Remotely", comment: "The notification title for a bolus stopped by a remote command")
+        notification.body = String(format: NSLocalizedString("%1$@ U of %2$@ U was delivered.", comment: "The notification body for a remotely stopped bolus. (1: delivered units, 2: programmed units)"), deliveredDescription, programmedDescription)
+        notification.sound = .default
+
+        let request = UNNotificationRequest(
+            identifier: LoopNotificationCategory.remoteBolus.rawValue,
+            content: notification,
+            trigger: nil
+        )
+
+        UNUserNotificationCenter.current().add(request)
+    }
+
     static func sendRemoteBolusFailureNotification(for error: Error, amountInUnits: Double) {
         let notification = UNMutableNotificationContent()
         let quantityFormatter = QuantityFormatter(for: .internationalUnit)

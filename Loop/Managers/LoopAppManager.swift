@@ -1102,6 +1102,16 @@ extension LoopAppManager: ServicesManagerDosingDelegate {
     func deliverBolus(amountInUnits: Double, decisionId: UUID?, request: DoseMetadata.RemoteRequest?) async throws {
         try await deviceDataManager.enactBolus(units: amountInUnits, metadata: DoseMetadata(origin: .remote, decisionId: decisionId, remoteRequest: request), activationType: .manualNoRecommendation)
     }
+
+    func cancelBolus() async throws -> DoseEntry? {
+        guard let pumpManager = deviceDataManager.pumpManager else {
+            throw LoopError.configurationError(.pumpManager)
+        }
+        guard case .inProgress(let running) = pumpManager.status.bolusState else {
+            return nil
+        }
+        return try await pumpManager.cancelBolus() ?? running
+    }
 }
 
 protocol DiagnosticReportGenerator: AnyObject {
